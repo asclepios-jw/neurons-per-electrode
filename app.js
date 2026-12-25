@@ -115,8 +115,31 @@ function chart3() {
     box.append(fig(SNAME[s], '뉴런 10개 중 찾은 수', g)); }
   $('#t3').append(table(['바꾼 것', '방법', '전 → 뒤', '차이 (95% 구간)', '씨앗별 차이'], rows.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
 }
+// v2부터의 결과: 줄마다 조건 몇 개를 나란히 찍는다. list = [[표식, 이름, 칸 앞머리]...], rows = [[칸 뒷머리, 줄 이름]...]
+const oring = (x, y) => sv('circle', { cx: x, cy: y, r: 5, fill: '#f8f8f5', stroke: INK, 'stroke-width': 2 }), tri = (x, y, c) => sv('path', { d: `M${x} ${y - 6}L${x + 6} ${y + 5}H${x - 6}Z`, fill: c, stroke: '#f8f8f5', 'stroke-width': 1.5 });
+const MARK = { ring: oring, blue: (x, y) => dot(x, y, HUE[0]), red: (x, y) => sq(x, y, HUE[1]), green: (x, y) => tri(x, y, HUE[2]) };
+function lanes(box, tbl, cells, list, panels, max = 20, sub = '찾은 뉴런 수, 20개 중', key = 'found', again) {
+  const at = (h, r, k) => cells[[h, r, k].join('|')], out = []; if (again) list = again; else $(box).append(legend(...list.map(([m, t]) => [MARK[m](9, 7), t]), [sv('circle', { cx: 9, cy: 7, r: 2.5, fill: GREY }), '씨앗 하나의 결과']));
+  for (const [k, title, rows] of panels) { const step = 22 + list.length * 17, H = rows.length * step, X = v => 14 + v * 312 / max, g = sv('svg', { viewBox: `0 0 340 ${H + 30}` });
+    for (let v = 0; v <= max; v += max > 10 ? 5 : 2) g.append(sv('path', { d: `M${X(v)} 0V${H}`, stroke: '#d9d8d0' }), Object.assign(sv('text', { x: X(v), y: H + 20, 'text-anchor': 'middle' }), { textContent: v }));
+    rows.forEach(([r, name], i) => { g.append(Object.assign(sv('text', { x: 14, y: i * step + 15, class: 'halo' }), { textContent: name })); list.forEach(([m, t, h], j) => { const c = at(h, r, k); if (!c) return; const y = i * step + 31 + j * 17, v = Core.mean(c[key]); c[key].forEach(q => g.append(sv('circle', { cx: X(q), cy: y, r: 2.4, fill: GREY, opacity: .55 }))); const e = sv('g', {}, sv('rect', { x: 0, y: y - 8, width: 340, height: 17, fill: 'transparent' }), MARK[m](X(v), y)); hint(e, `${title}, ${name}\n${t}: 평균 ${f1(v)}개\n씨앗별 ${c[key].join(', ')}\n정답과 안 맞는 묶음 평균 ${f1(Core.mean(c.extra))}개`); g.append(e); out.push([title, name, t, f1(v), c[key].join(', '), f1(Core.mean(c.extra))]); }); });
+    $(box).append(fig(title, sub, g)); }
+  $(tbl).append(table(tbl === '#t9' ? ['무엇', '조건', '방법', '찾은 수', '씨앗별', '안 맞는 묶음'] : ['방법', '전극', '조건', '찾은 수', '씨앗별', '안 맞는 묶음'], out));
+}
+const BY = Object.entries(SNAME), rowsOf = (...l) => l.map(x => [x, T.lay[x]]);
+function more() {
+  lanes('#c6', '#t6', MORE.v2.cells, [['ring', '잡음 10 µV만', 'v1'], ['blue', '같은 세기의 고른 잡음을 더함', 'gauss'], ['red', '웅성거림을 더함', 'hum']], BY.map(([k, t]) => [k, t, rowsOf('D32', 'S16', 'S8', 'N8')]));
+  lanes('#c7', '#t7', MORE.v3.cells, [['ring', '크기 그대로', 'same'], ['blue', '고르게 작아짐', 'flat'], ['red', '이어 쏠수록 작아짐', 'shrink']], BY.map(([k, t]) => [k, t, rowsOf('D32', 'S16', 'S8')]), 10, '이어 쏘는 뉴런 10개 중 찾은 수', 'burst');
+  // 밀림: 줄 = 밀림의 모양, 표식 = 보정을 껐나 켰나
+  const V = {}, SH = [['still', '밀림 없음'], ['small', '±5 µm로 천천히'], ['wave', '±15 µm로 천천히'], ['tilt', '위로 갈수록 많이, ±15 µm까지'], ['jump', '한 번에 30 µm']]; for (const [k, c] of Object.entries(MORE.v4.cells)) { const [h, l, s] = k.split('|'), on = h.endsWith('+motion'); V[[on ? 'on' : 'off', h.replace('+motion', ''), s + l].join('|')] = c; }
+  lanes('#c8', '#t8', V, [['ring', '기본 설정 (보정 끔)', 'off'], ['red', '밀림 보정을 켬', 'on']], [['tridesclous2D32', 'tridesclous2, 촘촘히 32개', SH], ['tridesclous2S16', 'tridesclous2, 드문드문 16개', SH], ['spykingcircus2D32', 'spykingcircus2, 촘촘히 32개', SH]]);
+  // 세 분류기: 줄 = 조건, 표식 = 분류기
+  const U = {}; for (const [k, c] of Object.entries(MORE.v5.cells)) { const [h, l, s] = k.split('|'); U[[s, h + l, 'x'].join('|')] = c; U[[s, h + l, 'b'].join('|')] = { ...c, found: c.burst }; } const three = [['ring', 'spykingcircus2', 'spykingcircus2'], ['blue', 'tridesclous2', 'tridesclous2'], ['red', 'mountainsort5', 'mountainsort5']];
+  lanes('#c9', '#t9', U, three, [['x', '전극을 줄이면', rowsOf('D32', 'S16', 'S8', 'N16', 'N8').map(([l, t]) => ['v1' + l, t])], ['x', '드문드문 16개에서 웅성거림과 밀림', [['v1S16', '잡음 10 µV만'], ['gaussS16', '고른 잡음을 더함'], ['humS16', '웅성거림을 더함'], ['waveS16', '±15 µm로 밀림']]]]);
+  lanes('#c9', '#t9', U, null, [['b', '드문드문 16개에서 이어 쏘는 뉴런', [['sameS16', '크기 그대로'], ['flatS16', '고르게 작아짐'], ['shrinkS16', '이어 쏠수록 작아짐']]]], 10, '이어 쏘는 뉴런 10개 중 찾은 수', 'found', three);
+}
 function fixed() {
-  for (const k of [1, 2, 3, 4, 5]) $('#say' + k).innerHTML = T['say' + k]; chart3();
+  for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9]) $('#say' + k).innerHTML = T['say' + k]; chart3(); more();
   $('#t4').append(table(['바꾼 설정', '분류기', '전극, 잡음, 밀림', '찾은 뉴런 (전 → 뒤)', '차이 (95% 구간)', '안 맞는 묶음 (전 → 뒤)'], Object.entries(D.sum.settings).map(([k, v]) => { const [s, q, l, n, d] = k.split('|'); return [T.set[q], s, `${T.lay[l]}, ${n} µV, ${d === 'drift' ? '밀림' : '없음'}`, `${f1(Core.mean(v.before))} → ${f1(Core.mean(v.after))}`, `${v.diff.mean.toFixed(1)} (${v.diff.lo.toFixed(1)}~${v.diff.hi.toFixed(1)})`, `${f1(Core.mean(v.extra_before))} → ${f1(Core.mean(v.extra_after))}`]; })));
 }
 function draw() {

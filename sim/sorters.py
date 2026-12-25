@@ -6,6 +6,7 @@ warnings.filterwarnings('ignore')
 JOB = dict(n_jobs=1, chunk_duration='1s', progress_bar=False)
 
 def params(name, variant='main'):
+    if name == 'mountainsort5': return dict(whitening_seed=42)      # 나머지는 기본값(대역 필터 300~6000 Hz와 백색화를 스스로 한다)
     p = copy.deepcopy(ss.get_default_sorter_params(name)); p['job_kwargs'] = dict(JOB); p['seed'] = 43 if variant == 'seed43' else 42
     if name == 'spykingcircus2':
         if variant != 'cmr': p['apply_preprocessing'] = False      # 대역 필터는 밖에서 같은 값으로 건다

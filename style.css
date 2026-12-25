@@ -7,6 +7,8 @@ body{margin:0;background:var(--page);color:var(--ink);font:400 17px/1.6 Body,'No
 h1,h2{font-family:Head,Body,sans-serif;font-weight:400;margin:0;text-wrap:balance}
 h1{font-size:clamp(40px,4.6vw,68px);line-height:1.02}
 h2{font-size:30px;line-height:1.2}
+h3{font-family:Head,Body,sans-serif;font-weight:400;font-size:23px;line-height:1.25;margin:44px 0 0}
+h2+h3{margin-top:20px}
 p{margin:0}
 #top{background:var(--stain);padding:clamp(20px,3vw,44px) max(16px,4vw) 36px;display:grid;grid-template-columns:minmax(300px,380px) 1fr;grid-template-areas:'ctl see' 'hear see';grid-template-rows:auto 1fr;gap:28px clamp(24px,4vw,64px)}
 #ctl{grid-area:ctl;display:grid;gap:14px;align-content:start}
@@ -44,6 +46,7 @@ figure{margin:0}
 figcaption{font-weight:500;margin-bottom:4px}
 figcaption small{display:block;font-weight:400;font-size:16px;color:var(--soft)}
 svg{display:block;width:100%;height:auto;overflow:visible}
+svg .halo{paint-order:stroke;stroke:var(--page);stroke-width:4px}
 svg text{font:400 14px Body,'Noto Sans KR',sans-serif;fill:var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;grid-column:1/-1}
 .legend svg{display:inline-block;width:18px;height:14px;margin-right:6px;vertical-align:-1px}

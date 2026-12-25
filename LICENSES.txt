@@ -4,7 +4,8 @@
    이 실험에서 만든 가상 자료이다. 사람이나 동물에게서 얻은 기록이 아니다.
    가상 기록의 파형, 스파이크, 잡음을 만들고 분류하고 견주는 데 SpikeInterface 0.106.2(MIT)를 썼다. 전문은 아래에 있다.
    Buccino et al. (2020) SpikeInterface, a unified framework for spike sorting. eLife 9:e61834
-   이 페이지에는 SpikeInterface의 코드가 들어 있지 않다.
+   덧붙인 분류에 MountainSort5 0.5.10(Flatiron Institute)과 isosplit6 0.1.4를 썼다. 둘 다 Apache License 2.0(https://www.apache.org/licenses/LICENSE-2.0)이고, 저장소의 LICENSE에서 확인했다
+   이 페이지에는 이 프로그램들의 코드가 들어 있지 않다. 계산한 결과만 있다.
 
 2. 글꼴 (SIL Open Font License 1.1, 전문은 아래에 있다)
    fonts/DoHyeon.woff2: Do Hyeon에서 쓰는 글자만 남긴 것
