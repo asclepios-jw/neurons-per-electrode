@@ -1,0 +1,270 @@
+{
+ "cells": {},
+ "tight": {
+  "0.5": {
+   "good": 0.993,
+   "mixed": 0.918
+  },
+  "0.2": {
+   "good": 0.987,
+   "mixed": 0.563
+  },
+  "0.1": {
+   "good": 0.973,
+   "mixed": 0.333
+  },
+  "0.05": {
+   "good": 0.961,
+   "mixed": 0.281
+  },
+  "half": {
+   "n": 116,
+   "mean": 0.366
+  }
+ },
+ "default": {
+  "모두": {
+   "n": 3968,
+   "good": 2142,
+   "passed": 3517,
+   "pass_good": 2119,
+   "precision": 0.603,
+   "recall": 0.989,
+   "base": 0.54
+  },
+  "잡음 10": {
+   "n": 743,
+   "good": 603,
+   "passed": 726,
+   "pass_good": 597,
+   "precision": 0.822,
+   "recall": 0.99,
+   "base": 0.812
+  },
+  "잡음 20": {
+   "n": 617,
+   "good": 431,
+   "passed": 602,
+   "pass_good": 429,
+   "precision": 0.713,
+   "recall": 0.995,
+   "base": 0.699
+  },
+  "밀림": {
+   "n": 819,
+   "good": 247,
+   "passed": 494,
+   "pass_good": 241,
+   "precision": 0.488,
+   "recall": 0.976,
+   "base": 0.302
+  },
+  "웅성거림": {
+   "n": 1096,
+   "good": 443,
+   "passed": 1046,
+   "pass_good": 439,
+   "precision": 0.42,
+   "recall": 0.991,
+   "base": 0.404
+  },
+  "버스트": {
+   "n": 693,
+   "good": 418,
+   "passed": 649,
+   "pass_good": 413,
+   "precision": 0.636,
+   "recall": 0.988,
+   "base": 0.603
+  },
+  "32개": {
+   "n": 1632,
+   "good": 932,
+   "passed": 1374,
+   "pass_good": 925,
+   "precision": 0.673,
+   "recall": 0.992,
+   "base": 0.571
+  },
+  "드문 16개": {
+   "n": 1504,
+   "good": 844,
+   "passed": 1357,
+   "pass_good": 834,
+   "precision": 0.615,
+   "recall": 0.988,
+   "base": 0.561
+  },
+  "드문 8개": {
+   "n": 832,
+   "good": 366,
+   "passed": 786,
+   "pass_good": 360,
+   "precision": 0.458,
+   "recall": 0.984,
+   "base": 0.44
+  },
+  "spykingcircus2": {
+   "n": 1723,
+   "good": 962,
+   "passed": 1551,
+   "pass_good": 956,
+   "precision": 0.616,
+   "recall": 0.994,
+   "base": 0.558
+  },
+  "tridesclous2": {
+   "n": 2245,
+   "good": 1180,
+   "passed": 1966,
+   "pass_good": 1163,
+   "precision": 0.592,
+   "recall": 0.986,
+   "base": 0.526
+  }
+ },
+ "whys": {
+  "좋음": {
+   "n": 2142,
+   "passed": 2119
+  },
+  "섞임": {
+   "n": 570,
+   "passed": 521
+  },
+  "놓침": {
+   "n": 551,
+   "passed": 271
+  },
+  "둘 다": {
+   "n": 705,
+   "passed": 606
+  }
+ },
+ "one": {
+  "nn_hit_rate": {
+   "name": "이웃 맞힘률",
+   "n": 3968,
+   "auc": 0.807,
+   "lo": 0.785,
+   "hi": 0.825,
+   "mixed": 0.706
+  },
+  "snr": {
+   "name": "신호 대 잡음비",
+   "n": 3968,
+   "auc": 0.716,
+   "lo": 0.686,
+   "hi": 0.751,
+   "mixed": 0.709
+  },
+  "d_prime": {
+   "name": "d′",
+   "n": 3968,
+   "auc": 0.843,
+   "lo": 0.817,
+   "hi": 0.867,
+   "mixed": 0.798
+  },
+  "silhouette": {
+   "name": "실루엣",
+   "n": 3968,
+   "auc": 0.765,
+   "lo": 0.738,
+   "hi": 0.787,
+   "mixed": 0.721
+  },
+  "nn_miss_rate": {
+   "name": "이웃 틀림률",
+   "n": 3968,
+   "auc": 0.777,
+   "lo": 0.747,
+   "hi": 0.804,
+   "mixed": 0.81
+  },
+  "sd_ratio": {
+   "name": "파형 퍼짐",
+   "n": 3968,
+   "auc": 0.52,
+   "lo": 0.485,
+   "hi": 0.553,
+   "mixed": 0.693
+  },
+  "isi_violations_ratio": {
+   "name": "불응기 위반",
+   "n": 3968,
+   "auc": 0.717,
+   "lo": 0.697,
+   "hi": 0.739,
+   "mixed": 0.845
+  },
+  "presence_ratio": {
+   "name": "있던 시간",
+   "n": 3968,
+   "auc": 0.584,
+   "lo": 0.569,
+   "hi": 0.597,
+   "mixed": 0.489
+  },
+  "firing_rate": {
+   "name": "발화율",
+   "n": 3968,
+   "auc": 0.45,
+   "lo": 0.409,
+   "hi": 0.486,
+   "mixed": 0.263
+  },
+  "amplitude_cutoff": {
+   "name": "크기 잘림",
+   "n": 1728,
+   "auc": 0.516,
+   "lo": 0.503,
+   "hi": 0.53,
+   "mixed": 0.516
+  },
+  "amplitude_cv_median": {
+   "name": "크기 흔들림",
+   "n": 1676,
+   "auc": 0.881,
+   "lo": 0.847,
+   "hi": 0.91,
+   "mixed": 0.852
+  }
+ },
+ "model": {
+  "train": 1959,
+  "test": 2009,
+  "test_good": 1130,
+  "auc": 0.913,
+  "best": "d′",
+  "best_auc": 0.835,
+  "top_model": 0.857,
+  "top_best": 0.777,
+  "default_precision": 0.627,
+  "default_recall": 0.986,
+  "cells": {
+   "잡음 10": {
+    "auc": 0.842,
+    "best_auc": 0.754
+   },
+   "잡음 20": {
+    "auc": 0.836,
+    "best_auc": 0.772
+   },
+   "밀림": {
+    "auc": 0.909,
+    "best_auc": 0.705
+   },
+   "웅성거림": {
+    "auc": 0.97,
+    "best_auc": 0.962
+   },
+   "버스트": {
+    "auc": 0.796,
+    "best_auc": 0.776
+   }
+  }
+ },
+ "n": 3968,
+ "good": 2142
+}

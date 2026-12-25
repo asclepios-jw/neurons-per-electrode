@@ -31,5 +31,7 @@
   const raw = x => Float32Array.from(x, v => MAX * Math.tanh(v / 200));
   const drift = (t, um = 15, per = 80) => { const p = (t / per) % 1; return um * (p < .25 ? 4 * p : p < .75 ? 2 - 4 * p : 4 * p - 4); };
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
-  const api = { open, notes, raw, freq, note, drift, mean, MAX }; if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
+  // 신호 대 잡음비가 CUT보다 작으면 놓친다는 규칙이 맞힌 수. snr은 잡음을 곱한 값(µV)이다
+  const CUT = 5, rule = (snr, noise, found) => found.filter((f, u) => f === (snr[u] / noise >= CUT)).length;
+  const api = { rule, CUT, open, notes, raw, freq, note, drift, mean, MAX }; if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(typeof window !== 'undefined' ? window : globalThis);

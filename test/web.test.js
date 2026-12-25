@@ -13,6 +13,7 @@ D.pos.forEach((p, u) => p.forEach((v, i) => assert(Math.abs(v - units.pos[u][i])
 { const w = W.run('D32', 5, 'still', 'tridesclous2'); let hit = 0, all = 0; for (const k of w.spikes) if (k.u < 100) { all++; if (W.truth.some(g => g.u === k.u && Math.abs(g.t - k.t) <= 5)) hit++; } assert(all > 100 && hit / all > .9); console.log('통과 찾은 스파이크와 정답의 시각', hit, '/', all); }
 for (const sl of [1, 4]) { const x = C.notes(W.truth, D.sec, D.fs, sl, 22050); let m = 0; for (const v of x) m = Math.max(m, Math.abs(v)); assert(m <= C.MAX + 1e-6 && m > .25 && x.length >= D.sec * sl * 22050); }
 { const x = C.raw([1e5, -1e5, 0]); assert(Math.abs(x[0]) <= C.MAX + 1e-6 && x[2] === 0); } assert(new Set(Array.from({ length: 20 }, (_, u) => C.note(u))).size === 20 && Math.abs(C.freq(5) - 220) < 1e-9 && C.note(0) === '라2' && C.note(2) === '도♯3'); console.log('통과 소리 크기와 음 이름');
+assert(C.rule([49, 51, 100, 10], 10, [false, true, false, true]) === 2 && C.CUT === 5); console.log('통과 맞혀 보기의 견줄 규칙');
 assert(C.drift(20) === 15 && C.drift(60) === -15 && C.drift(0) === 0); // v2부터의 화면 자료(more.js)가 요약 파일과 같은지
 { const M = new Function(fs.readFileSync(R + '/more.js', 'utf8') + ';return MORE')(); for (const v in M) assert.deepEqual(M[v], JSON.parse(fs.readFileSync(`${R}/results/${v}/summary.json`))); console.log('통과 more.js', Object.keys(M).join()); }
 console.log('모두 통과');

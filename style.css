@@ -26,6 +26,12 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #count{font-weight:500;font-size:19px;line-height:1.3}
 #count b{font:400 46px/1 Head,Body,sans-serif;margin-right:6px}
 #extra{min-height:1.6em;margin-bottom:8px}
+#guess{display:grid;gap:10px;margin:6px 0 10px;justify-items:start}
+.nums{display:grid;grid-template-columns:repeat(10,minmax(44px,1fr));gap:4px;width:100%;max-width:620px}
+.nums button{padding:0}
+.nums button[aria-pressed=true]{background:#d8c79c;color:#4c4b45;border-style:dashed;text-decoration:line-through}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
 canvas{display:block;width:100%}
 #key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:16px;margin:8px 0}
 .k::before{content:'';display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px}
@@ -40,14 +46,19 @@ input[type=range]{flex:1 1 220px;height:44px;accent-color:var(--ink);margin:0}
 .t{padding:56px max(16px,4vw) 0;max-width:1240px;margin:auto}
 .t:last-child{padding-bottom:64px}
 .say{max-width:44em;display:grid;gap:10px;margin:12px 0 22px}
+.say a{color:inherit;text-underline-offset:4px;display:inline-block;padding:3px 0}
+#say0 li{margin-bottom:6px}
 .say ul{margin:0;padding-left:1.2em}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 32px;margin-top:18px}
+.charts{display:grid;gap:18px;margin-top:18px}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 32px}
 figure{margin:0}
 figcaption{font-weight:500;margin-bottom:4px}
 figcaption small{display:block;font-weight:400;font-size:16px;color:var(--soft)}
 svg{display:block;width:100%;height:auto;overflow:visible}
 svg .halo{paint-order:stroke;stroke:var(--page);stroke-width:4px}
+svg .inv{fill:#fff!important}
 svg text{font:400 14px Body,'Noto Sans KR',sans-serif;fill:var(--ink)}
+.shapes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px 32px}
 .legend{display:flex;flex-wrap:wrap;gap:4px 18px;grid-column:1/-1}
 .legend svg{display:inline-block;width:18px;height:14px;margin-right:6px;vertical-align:-1px}
 .tbl{overflow-x:auto;margin-top:10px}
@@ -60,5 +71,7 @@ summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weig
 dialog{width:min(92vw,720px);max-height:86vh;overflow:auto;border:0;border-radius:6px;padding:18px;background:#fff;color:var(--ink)}
 dialog pre{font:400 14px/1.55 Body,'Noto Sans KR',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
 #close{float:right}
+@media(max-width:700px){.strip{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:88%;gap:20px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:10px}.strip>*{scroll-snap-align:start}.t{padding-top:44px}}
 @media(max-width:860px){#top{grid-template-columns:1fr;grid-template-areas:'ctl' 'see' 'hear';grid-template-rows:none}#ctl{gap:12px}h1 br{display:none}h1{font-size:36px}}
+@media(max-width:560px){.nums{grid-template-columns:repeat(5,1fr)}}
 @media(max-width:480px){button{padding:0 10px}.opts span{flex-basis:66px}}

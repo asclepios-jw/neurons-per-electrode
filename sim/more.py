@@ -152,7 +152,20 @@ class V6:
             self.x = {c: x}
         i = self.idx[job[1]]; r = NumpyRecording([self.x[c][:, i]], W.FS, channel_ids=[str(k) for k in range(len(i))]); r.set_probe(probe_of(self.xy[i])); r.set_channel_gains(1.); r.set_channel_offsets(0.); return r, w.sorting()
 
-EXP = dict(v2=V2, v3=V3, v4=V4, v5=V5, v6=V6)
+# ---- v10: 새 씨앗(11~18)으로 핵심 결론 다시 확인 ----
+class V10:
+    SEEDS = tuple(range(11, 19))
+    @staticmethod
+    def plan():
+        two = [(c, l, s, 'main') for c, ls in (('v1', ('D32', 'S16', 'N16', 'S8')), ('hum', ('S16', 'S8')), ('gauss', ('S16', 'S8')), ('shrink', ('S16',)), ('flat', ('S16',)), ('still', ('line32', 'zig32'))) for l in ls for s in (SC, TDC)]
+        return two + [(c, l, TDC, v) for c, l in (('wave', 'D32'), ('wave', 'S16'), ('jump', 'S16')) for v in ('main', 'motion')] + [(c, l, MS, 'main') for c, l in (('hum', 'D32'), ('gauss', 'D32'), ('hum', 'S8'), ('gauss', 'S8'), ('shrink', 'S16'), ('flat', 'S16'))]
+    def __init__(self, seed): self.seed, self.e = seed, None; self.info = dict(burst=burst_trains(W.World(seed))[0].tolist())
+    def get(self, job):
+        c = job[0]; k = V2 if c in ('hum', 'gauss') else V3 if c in ('shrink', 'flat') else V4 if c == 'jump' else V6 if c == 'still' else V5
+        if type(self.e) is not k: self.e = k(self.seed)
+        return self.e.get(job)
+
+EXP = dict(v2=V2, v3=V3, v4=V4, v5=V5, v6=V6, v10=V10)
 def main(ver, seed):
     E = EXP[ver]; torch = importlib.util.find_spec('torch') is not None; ms5 = importlib.util.find_spec('mountainsort5') is not None; out = R / f'results/{ver}/raw/seed_{seed:02d}.jsonl'; out.parent.mkdir(parents=True, exist_ok=True); sp = R / f'.tmp/sorted_{ver}/{seed:02d}'; sp.mkdir(parents=True, exist_ok=True)
     done = {tuple(json.loads(l)['job']) for l in out.read_text().splitlines()} if out.exists() else set()

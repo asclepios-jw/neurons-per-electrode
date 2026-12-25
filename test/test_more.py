@@ -27,17 +27,31 @@ def test_drift_shapes():
     assert np.allclose(M.shape('tilt', t, low), 0) and np.allclose(M.shape('tilt', t, top), W.displacement(t)) and abs(M.shape('small', t, low)).max() <= 5.001
 def test_geometry():
     for k, p in M.GEO.items():
-        assert len(p) == int(k[-2:]) and abs(p[:, 1].mean() - 310) < 1e-6; D = np.linalg.norm(p[:, None] - p[None], axis=2) + 1e9 * np.eye(len(p)); assert D.min() > 19.9 - (0 if 'x' in k else 0)
+        assert len(p) == int(k[-2:]) and abs(p[:, 1].mean() - 310) < 1e-6; D = np.linalg.norm(p[:, None] - p[None], axis=2) + 1e9 * np.eye(len(p)); assert D.min() > 19.9
 
 @pytest.mark.parametrize('v', [v for v in M.EXP if (R / f'results/{v}/summary.json').exists()])
 def test_raw_complete(v):
-    for s in range(1, 9):
+    for s in getattr(M.EXP[v], 'SEEDS', range(1, 9)):
         J = [tuple(json.loads(l)['job']) for l in (R / f'results/{v}/raw/seed_{s:02d}.jsonl').read_text().splitlines()]; assert sorted(J) == sorted(M.EXP[v].plan())
 @pytest.mark.parametrize('v', [v for v in M.EXP if (R / f'results/{v}/summary.json').exists()])
 def test_summary_matches_raw(v):
     o = json.loads((R / f'results/{v}/summary.json').read_text())['cells']; n = 0
-    for s in range(1, 9):
+    for i, s in enumerate(getattr(M.EXP[v], 'SEEDS', range(1, 9))):
         for l in (R / f'results/{v}/raw/seed_{s:02d}.jsonl').read_text().splitlines():
-            r = json.loads(l); c = o.get('|'.join(r['job'][:3] if r['job'][3] == 'main' else [r['job'][0] + '+' + r['job'][3], *r['job'][1:3]]))
-            if c: n += 1; assert c['found'][s - 1] == sum(a >= .8 for a in r['acc'])
+            r = json.loads(l)
+            if v == 'v6': j = r['job']; c = o['|'.join([j[1][:-2], j[1][-2:] if j[0] == 'still' else 'drift', j[2]])]
+            else: c = o.get('|'.join(r['job'][:3] if r['job'][3] == 'main' else [r['job'][0] + '+' + r['job'][3], *r['job'][1:3]]))
+            if c: n += 1; assert c['found'][i] == sum(a >= .8 for a in r['acc'])
     assert n
+
+def test_quality():
+    """묶음 수와 통과 수를 원자료에서 다시 세고, 정답과의 비교가 아는 답을 내는지 본다"""
+    import quality as Q; from spikeinterface.core import NumpySorting
+    t = np.arange(1, 201) * 3000; mk = lambda t, u, n: NumpySorting.from_samples_and_labels(t, u, W.FS, unit_ids=np.arange(n)); gt = mk(t, np.arange(200) % 2, 2)
+    r = Q.truth_of(gt, mk(t, np.zeros(200, int), 1))[0]; assert r['pure'] == .5 and r['full'] == 1 and r['acc'] == .5                       # 둘을 합침
+    r = Q.truth_of(gt, mk(t[::4], np.zeros(50, int), 1))[0]; assert r['pure'] == 1 and r['full'] == .5 and r['best'] == 0                    # 절반만 잡음
+    o = json.loads((R / 'results/v7/summary.json').read_text()); U = []
+    for s in range(1, 9):
+        L = [json.loads(l) for l in (R / f'results/v7/raw/seed_{s:02d}.jsonl').read_text().splitlines()]; assert sorted(tuple(r['job']) for r in L) == sorted(Q.plan()); U += [u for r in L for u in r['units']]
+    ok = [u['isi_violations_ratio'] < .5 and not (u['amplitude_cutoff'] is not None and u['amplitude_cutoff'] >= .1) and u['presence_ratio'] > .9 for u in U]; d = o['default']['모두']
+    assert len(U) == o['n'] == d['n'] and sum(ok) == d['passed'] and sum(u['acc'] >= .8 for u in U) == d['good'] == o['whys']['좋음']['n']

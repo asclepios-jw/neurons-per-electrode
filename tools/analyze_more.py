@@ -103,7 +103,7 @@ def v6():
     snr = {f'{a}|{n}': [round(float(np.median([x for s in SEEDS for x in I[s]['snr'][f'{a}{n}']])), 2), round(float(np.mean([np.sum(np.array(I[s]['snr'][f'{a}{n}']) >= 5) for s in SEEDS])), 2)] for n in (32, 16) for a in K}
     t = '# v6 전극을 놓는 모양\n\n`tools/analyze_more.py`가 만든다. 잡음 10 µV, 씨앗 8개 평균, 괄호는 95% t 구간. 이 모의실험에만 해당한다.\n\n| 방법 | 전극 | ' + ' | '.join(GNAME.values()) + ' |\n|---|---|---|---|---|---|\n' + ''.join(f"| {k} | {n if n != 'drift' else '32, 밀림 보정'} | " + ' | '.join(f"{m1(G[f'{a}|{n}|{k}']['found'])} (안 맞는 묶음 {m1(G[f'{a}|{n}|{k}']['extra'])})" for a in K) + ' |\n' for n in (32, 16, 'drift') for k in (S if n != 'drift' else (TDC,)))
     t += '\n| 비교 | 찾은 수 차이 | 씨앗별 | 안 맞는 묶음 차이 |\n|---|---|---|---|\n' + ''.join(f"| {n} | {g(d['found'])} | {', '.join(f'{x:+.0f}' for x in d['found']['each'])} | {g(d['extra'])} |\n" for n, d in C.items()) + '\n가장 큰 전극의 신호 대 잡음비 중앙값과, 그 값이 5 이상인 뉴런 수: ' + ', '.join(f'{k} {v[0]} / {v[1]}' for k, v in snr.items()) + '\n'
-    return dict(cells=G, contrasts=C, snr=snr), t
+    return dict(cells=G, contrasts=C, snr=snr, geo={k: v.round(1).tolist() for k, v in __import__('more').GEO.items()}), t
 
 def v7():
     from sklearn.linear_model import LogisticRegression
@@ -135,7 +135,43 @@ def v7():
     t = f'# v7 정답 없이 쓰는 품질 지표\n\n`tools/analyze_more.py`가 만든다. 묶음 {len(X)}개, 좋은 묶음(정확도 0.8 이상) {int(y.sum())}개. 이 모의실험에만 해당한다.\n\n흔히 쓰는 문턱(ISI 위반 < 0.5, 크기 잘림 < 0.1, 있던 시간 > 0.9)\n\n| 묶음 | 전체 | 거르기 전 좋은 비율 | 통과 | 통과한 것 중 좋은 비율 | 좋은 것 중 통과 |\n|---|---|---|---|---|---|\n' + ''.join(f"| {k} | {v['n']} | {v['base']} | {v['passed']} | {v['precision']} | {v['recall']} |\n" for k, v in default.items())
     t += '\n나쁜 묶음의 까닭과 통과\n\n| 상태 | 묶음 | 통과 |\n|---|---|---|\n' + ''.join(f"| {k} | {v['n']} | {v['passed']} ({v['passed'] / max(v['n'], 1):.0%}) |\n" for k, v in whys.items())
     t += '\n지표 하나로 가려내는 힘(AUC. 0.5는 동전 던지기)\n\n| 지표 | 계산된 묶음 | AUC (95% 구간) | 좋음과 섞임만 |\n|---|---|---|---|\n' + ''.join(f"| {v['name']} | {v['n']} | {v['auc']} ({v['lo']}~{v['hi']}) | {v['mixed']} |\n" for v in sorted(one.values(), key=lambda v: -v['auc'])) + f'\n씨앗 1~4로 배우고 5~8에서 평가: {json.dumps(model, ensure_ascii=False)}\n'
-    return dict(cells={}, default=default, whys=whys, one=one, model=model, n=len(X), good=int(y.sum())), t
+    mix, isi = [u for u in X if u['why'] == '섞임'], lambda U, a: round(float(np.mean([u['isi_violations_ratio'] < a for u in U])), 3)       # 결과를 본 뒤에 더한 탐색: 불응기 위반의 문턱을 조이면
+    tight = {str(a): dict(good=isi([u for u in X if u['good']], a), mixed=isi(mix, a)) for a in (.5, .2, .1, .05)}; half = [u['isi_violations_ratio'] for u in mix if .4 <= u['pure'] < .6 and u['firing_rate'] > 5]
+    tight['half'] = dict(n=len(half), mean=round(float(np.mean(half)), 3)); t += '\n탐색(결과를 본 뒤): 불응기 위반의 문턱만 바꾸면 통과하는 비율\n\n| 문턱 | 좋은 묶음 | 섞인 묶음 |\n|---|---|---|\n' + ''.join(f"| {a} | {v['good']} | {v['mixed']} |\n" for a, v in tight.items() if a != 'half') + f"\n순도 0.4~0.6이고 1초에 5번 넘게 쏘는 섞인 묶음 {len(half)}개의 불응기 위반 평균 {tight['half']['mean']}\n"
+    return dict(cells={}, tight=tight, default=default, whys=whys, one=one, model=model, n=len(X), good=int(y.sum())), t
+
+Q9 = ['nn_hit_rate', 'nn_miss_rate', 'snr', 'd_prime', 'silhouette', 'sd_ratio', 'isi_violations_ratio', 'presence_ratio', 'firing_rate']
+def units(d, seeds): return [dict(u, seed=s, good=u['acc'] >= .8, mixed=u['acc'] < .8 and u['pure'] < .8 <= u['full']) for s in seeds for l in (R / d / f'seed_{s:02d}.jsonl').read_text().splitlines() for u in json.loads(l)['units']]
+def v10():
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    N = tuple(range(11, 19)); D, I = load('v10', N); n = lambda c, l, k, v='main': np.array([F(D[(s, c, l, k, v)]) for s in N]); b = lambda c, l, k: np.array([(np.array(D[(s, c, l, k, 'main')]['acc'])[I[s]['burst']] >= .8).sum() for s in N])
+    T = []; put = lambda i, what, who, x, old_: T.append(dict(no=i, what=what, who=who, diff=A.ci(x), old=old_))
+    S = {v: json.loads((R / f'results/{v}/summary.json').read_text()) for v in ('v2', 'v3', 'v4', 'v5', 'v6', 'v7')}; o = lambda v, a, b_, q='found': round(float(np.mean(np.subtract(S[v]['cells'][a][q], S[v]['cells'][b_][q]))), 3)
+    for k in (SC, TDC): put(1, '드문 16개 − 좁은 16개', k, n('v1', 'S16', k) - n('v1', 'N16', k), o('v5', f'v1|S16|{k}', f'v1|N16|{k}'))
+    put(2, '±15 µm 물결, 32개: 보정 켬 − 끔', TDC, n('wave', 'D32', TDC, 'motion') - n('wave', 'D32', TDC), o('v4', f'wave+motion|D32|{TDC}', f'wave|D32|{TDC}'))
+    put(3, '드문 16개에서 보정이 되찾은 수: 튐 − 물결', TDC, (n('jump', 'S16', TDC, 'motion') - n('jump', 'S16', TDC)) - (n('wave', 'S16', TDC, 'motion') - n('wave', 'S16', TDC)), round(o('v4', f'jump+motion|S16|{TDC}', f'jump|S16|{TDC}') - o('v4', f'wave+motion|S16|{TDC}', f'wave|S16|{TDC}'), 3))
+    for k in (SC, TDC): put(4, '고른 잡음 − 웅성거림, 드문 16개', k, n('gauss', 'S16', k) - n('hum', 'S16', k), o('v5', f'gauss|S16|{k}', f'hum|S16|{k}'))
+    for k in (SC, TDC, MS): put(5, '고른 잡음 − 웅성거림, 드문 8개', k, n('gauss', 'S8', k) - n('hum', 'S8', k), o('v5', f'gauss|S8|{k}', f'hum|S8|{k}'))
+    put(6, '웅성거림 − 고른 잡음, 32개', MS, n('hum', 'D32', MS) - n('gauss', 'D32', MS), o('v5', f'hum|D32|{MS}', f'gauss|D32|{MS}'))
+    for k in (SC, TDC, MS): put(7, '고르게 작아짐 − 이어 쏠수록 작아짐, 드문 16개(버스트 뉴런 10개 중)', k, b('flat', 'S16', k) - b('shrink', 'S16', k), o('v5', f'flat|S16|{k}', f'shrink|S16|{k}', 'burst'))
+    for k in (SC, TDC): put(8, '32개: 엇갈림 − 1줄', k, n('still', 'zig32', k) - n('still', 'line32', k), o('v6', f'zig|32|{k}', f'line|32|{k}'))
+    for t in T: d = t['diff']; t['verdict'] = '맞음' if d['lo'] > 0 else '방향만 같음' if d['mean'] > 0 else '틀림'
+    U, O = units('results/v10/quality', N), units('results/v7/raw', SEEDS); p = lambda q, a: round(float(np.mean([u['isi_violations_ratio'] < a for u in U if u[q]])), 3); isi = {str(a): dict(good=p('good', a), mixed=p('mixed', a)) for a in (.5, .1)}
+    T.append(dict(no=9, what='ISI 위반 문턱 0.5와 0.1', who='묶음 전체', isi=isi, old=dict(S['v7']['tight']), verdict='맞음' if isi['0.5']['mixed'] >= .8 and isi['0.1']['good'] >= .95 and isi['0.1']['mixed'] < .5 else '틀림'))
+    Z = lambda X: np.array([[0. if u[q] is None else np.log(max(u[q], 1e-3)) if q in ('snr', 'firing_rate', 'sd_ratio') else u[q] for q in Q9] for u in X], float); y = np.array([u['good'] for u in U]); m = make_pipeline(StandardScaler(), LogisticRegression(C=1., max_iter=2000)).fit(Z(O), [u['good'] for u in O]); q = m.predict_proba(Z(U))[:, 1]; dp = np.array([u['d_prime'] for u in U])
+    G = {s: np.flatnonzero([u['seed'] == s for u in U]) for s in N}; r = np.random.default_rng(0); B = [A.roc_auc_score(y[i], q[i]) - A.roc_auc_score(y[i], dp[i]) for i in (np.concatenate([G[s] for s in r.choice(N, len(N))]) for _ in range(2000))]; a1, a2 = float(A.roc_auc_score(y, q)), float(A.roc_auc_score(y, dp)); lo, hi = np.percentile(B, [2.5, 97.5])
+    T.append(dict(no=10, what='회귀의 AUC − d′의 AUC', who='묶음 전체', diff=dict(mean=round(a1 - a2, 3), lo=round(float(lo), 3), hi=round(float(hi), 3)), auc=[round(a1, 3), round(a2, 3)], old=round(S['v7']['model']['auc'] - S['v7']['model']['best_auc'], 3), verdict='맞음' if lo > 0 else '방향만 같음' if a1 > a2 else '틀림'))
+    G = {f'{c}{"+" + v if v != "main" else ""}|{l}|{k}': cell([D[(s, c, l, k, v)] for s in N]) for c, l, k, v in dict.fromkeys(j[1:] for j in D)}
+    cnt = {v: sum(t['verdict'] == v for t in T) for v in ('맞음', '방향만 같음', '틀림')}
+    t = f'# v10 새 씨앗(11~18)으로 다시 확인\n\n`tools/analyze_more.py`가 만든다. 예측 17개 가운데 맞음 {cnt["맞음"]}, 방향만 같음 {cnt["방향만 같음"]}, 틀림 {cnt["틀림"]}. 이 모의실험에만 해당한다.\n\n| 번호 | 비교(양수면 예측한 쪽) | 분류기 | 씨앗 1~8 | 새 씨앗 (95% 구간) | 씨앗별 | 판정 |\n|---|---|---|---|---|---|---|\n'
+    for x in T:
+        if x['no'] == 9: t += f"| 9 | {x['what']}: 좋은 것 / 섞인 것 통과 | {x['who']} | 0.5: {x['old']['0.5']['good']} / {x['old']['0.5']['mixed']}, 0.1: {x['old']['0.1']['good']} / {x['old']['0.1']['mixed']} | 0.5: {isi['0.5']['good']} / {isi['0.5']['mixed']}, 0.1: {isi['0.1']['good']} / {isi['0.1']['mixed']} | | {x['verdict']} |\n"
+        elif x['no'] == 10: d = x['diff']; t += f"| 10 | {x['what']} | {x['who']} | {x['old']:+.3f} | {d['mean']:+.3f} ({d['lo']:+.3f}~{d['hi']:+.3f}). {x['auc'][0]} 대 {x['auc'][1]} | | {x['verdict']} |\n"
+        else: d = x['diff']; t += f"| {x['no']} | {x['what']} | {x['who']} | {x['old']:+.1f} | {g(d)} | {', '.join(f'{v:+.0f}' for v in d['each'])} | {x['verdict']} |\n"
+    t += f'\n묶음 {len(U)}개(좋은 것 {int(y.sum())}개, 섞인 것 {sum(u["mixed"] for u in U)}개)\n\n| 조건 | 찾은 수 | 안 맞는 묶음 |\n|---|---|---|\n' + ''.join(f"| {k.replace('|', ', ')} | {m1(v['found'])} | {m1(v['extra'])} |\n" for k, v in G.items())
+    return dict(cells=G, tests=T, count=cnt, n=len(U)), t
 
 W_LAY = ('D32', 'S16', 'S8', 'S4', 'N16', 'N8', 'N4', 'C1')
 VERS = {k: v for k, v in list(globals().items()) if k[0] == 'v' and k[1:].isdigit()}

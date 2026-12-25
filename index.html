@@ -21,7 +21,8 @@
  <div id="see">
   <p id="count" aria-live="polite"><b></b> <span></span></p>
   <p id="extra"></p>
-  <canvas id="map" role="img"></canvas>
+  <div id="guess"></div>
+  <canvas id="map" role="img" tabindex="0"></canvas>
   <p id="key"><span class="k on">찾은 뉴런과 스파이크</span><span class="k off">놓친 것</span><span class="k q">정답과 안 맞는 묶음</span></p>
   <label id="when">보는 때 <output></output><input type="range" min="0" max="5900" step="10" value="1200"></label>
  </div>
@@ -35,14 +36,18 @@
   <p class="small">줄 하나가 뉴런 하나입니다. 위 눈금은 실제 스파이크, 아래 눈금은 분류기가 찾은 스파이크입니다.</p>
  </div>
 </section>
+<section class="t" id="s0"><h2>알게 된 것</h2><div class="say" id="say0"></div></section>
 <section class="t" id="s1"><h2>전극을 줄이면</h2><div class="say" id="say1"></div><div class="row" id="f1"></div><div class="charts" id="c1"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t1"></div></details></section>
 <section class="t" id="s2"><h2>누구부터 놓치나</h2><div class="say" id="say2"></div><div class="charts" id="c2"></div></section>
 <section class="t" id="s3"><h2>무엇이 원인인가</h2><div class="say" id="say3"></div><div class="charts" id="c3"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t3"></div></details></section>
 <section class="t" id="s6"><h2>조금 더 실제처럼 하면</h2><h3>먼 곳 뉴런의 웅성거림</h3><div class="say" id="say6"></div><div class="charts" id="c6"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t6"></div></details>
-<h3>이어 쏠 때 작아지는 파형</h3><div class="say" id="say7"></div><div class="charts" id="c7"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t7"></div></details></section>
+<h3 id="h7">이어 쏠 때 작아지는 파형</h3><div class="say" id="say7"></div><div class="charts" id="c7"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t7"></div></details></section>
 <section class="t" id="s8"><h2>전극이 밀리면</h2><div class="say" id="say8"></div><div class="charts" id="c8"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t8"></div></details></section>
+<section class="t" id="s10"><h2>전극을 놓는 모양</h2><div class="say" id="say10"></div><div class="charts" id="c10"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t10"></div></details></section>
 <section class="t" id="s4"><h2>분류기를 바꾸면</h2><div class="say" id="say9"></div><div class="charts" id="c9"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t9"></div></details>
 <h3>기본 설정 탓은 아닌가</h3><div class="say" id="say4"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t4"></div></details></section>
+<section class="t" id="s11"><h2>정답이 없을 때 알 수 있나</h2><div class="say" id="say11"></div><div class="charts" id="c11"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t11"></div></details></section>
+<section class="t" id="s12"><h2>새 씨앗에서도 같았나</h2><div class="say" id="say12"></div><details><summary>예측 17개 보기</summary><div class="tbl" id="t12"></div></details></section>
 <section class="t" id="s5"><h2>한계와 방법</h2><div class="say" id="say5"></div><p><button id="lic">이용 조건 보기</button></p></section>
 </main>
 <div id="tip" hidden></div>
