@@ -1,0 +1,61 @@
+@font-face{font-family:Head;src:url(fonts/DoHyeon.woff2) format('woff2')}
+@font-face{font-family:Body;font-weight:400;src:url(fonts/Body-Regular.woff2) format('woff2')}
+@font-face{font-family:Body;font-weight:500;src:url(fonts/Body-Medium.woff2) format('woff2')}
+:root{color-scheme:light;--stain:#ecbf5e;--ink:#231a0c;--soft:#5a4520;--rule:#c79a3c;--page:#f8f8f5;--grey:#6b6a63;--line:#d9d8d0;--blue:#0b57c2;--red:#b80f2e;--green:#00695c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--ink);font:400 17px/1.6 Body,'Noto Sans KR',sans-serif;word-break:keep-all}
+h1,h2{font-family:Head,Body,sans-serif;font-weight:400;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,4.6vw,68px);line-height:1.02}
+h2{font-size:30px;line-height:1.2}
+p{margin:0}
+#top{background:var(--stain);padding:clamp(20px,3vw,44px) max(16px,4vw) 36px;display:grid;grid-template-columns:minmax(300px,380px) 1fr;grid-template-areas:'ctl see' 'hear see';grid-template-rows:auto 1fr;gap:28px clamp(24px,4vw,64px)}
+#ctl{grid-area:ctl;display:grid;gap:14px;align-content:start}
+#see{grid-area:see}
+#hear{grid-area:hear;display:grid;gap:10px;align-content:start}
+fieldset{border:0;margin:0;padding:0}
+legend{padding:0;font-weight:500;margin-bottom:4px}
+.row,.opts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.opts+.opts{margin-top:6px}
+.opts span{flex:0 0 72px}
+button{font:500 16px/1.2 Body,'Noto Sans KR',sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--ink);border-radius:4px;min-height:44px;min-width:44px;padding:0 13px;cursor:pointer}
+button:hover{background:#231a0c1c}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#count{font-weight:500;font-size:19px;line-height:1.3}
+#count b{font:400 46px/1 Head,Body,sans-serif;margin-right:6px}
+#extra{min-height:1.6em;margin-bottom:8px}
+canvas{display:block;width:100%}
+#key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:16px;margin:8px 0}
+.k::before{content:'';display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px}
+.on::before{background:conic-gradient(var(--blue) 0 33%,var(--red) 0 66%,var(--green) 0)}
+.off::before{border:2px dashed var(--grey)}
+.q::before{content:'?';border-radius:0;font-weight:500;line-height:14px;text-align:center}
+#when{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}
+#when output{min-width:9.5em;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1 1 220px;height:44px;accent-color:var(--ink);margin:0}
+#now{min-height:1.6em}
+.small{font-size:16px}
+.t{padding:56px max(16px,4vw) 0;max-width:1240px;margin:auto}
+.t:last-child{padding-bottom:64px}
+.say{max-width:44em;display:grid;gap:10px;margin:12px 0 22px}
+.say ul{margin:0;padding-left:1.2em}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:26px 32px;margin-top:18px}
+figure{margin:0}
+figcaption{font-weight:500;margin-bottom:4px}
+figcaption small{display:block;font-weight:400;font-size:16px;color:var(--soft)}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font:400 14px Body,'Noto Sans KR',sans-serif;fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;grid-column:1/-1}
+.legend svg{display:inline-block;width:18px;height:14px;margin-right:6px;vertical-align:-1px}
+.tbl{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:7px 18px 7px 0;border-bottom:1px solid var(--line);font-weight:400;vertical-align:top;white-space:nowrap}
+thead th{font-weight:500}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:500;text-decoration:underline;text-underline-offset:4px;margin-top:12px}
+#f1 span{margin-right:4px}
+#tip{position:fixed;z-index:5;background:var(--ink);color:#fff;padding:8px 11px;border-radius:4px;font-size:15px;line-height:1.45;pointer-events:none;max-width:270px;white-space:pre-line}
+dialog{width:min(92vw,720px);max-height:86vh;overflow:auto;border:0;border-radius:6px;padding:18px;background:#fff;color:var(--ink)}
+dialog pre{font:400 14px/1.55 Body,'Noto Sans KR',sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+#close{float:right}
+@media(max-width:860px){#top{grid-template-columns:1fr;grid-template-areas:'ctl' 'see' 'hear';grid-template-rows:none}#ctl{gap:12px}h1 br{display:none}h1{font-size:36px}}
+@media(max-width:480px){button{padding:0 10px}.opts span{flex-basis:66px}}

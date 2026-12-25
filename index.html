@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전극 하나에 뉴런 몇 개</title>
+<meta name="description" content="전극을 줄이면 어느 뉴런부터 놓치는지 가상 신경 기록으로 알아본 실험입니다.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<section id="top">
+ <div id="ctl">
+  <h1>전극 하나에 <br>뉴런 몇 개</h1>
+  <p>뉴런 20개가 섞인 가상 기록을 분류 프로그램이 나눕니다. 전극을 줄이거나 잡음을 키우면 놓친 뉴런이 회색으로 꺼집니다.</p>
+  <fieldset id="lay"><legend>전극</legend></fieldset>
+  <fieldset id="noise"><legend>잡음 (µV)</legend></fieldset>
+  <fieldset id="drift"><legend>전극 밀림</legend></fieldset>
+  <fieldset id="sorter"><legend>나누는 방법</legend></fieldset>
+ </div>
+ <div id="see">
+  <p id="count" aria-live="polite"><b></b> <span></span></p>
+  <p id="extra"></p>
+  <canvas id="map" role="img"></canvas>
+  <p id="key"><span class="k on">찾은 뉴런과 스파이크</span><span class="k off">놓친 것</span><span class="k q">정답과 안 맞는 묶음</span></p>
+  <label id="when">보는 때 <output></output><input type="range" min="0" max="5900" step="10" value="1200"></label>
+ </div>
+ <div id="hear">
+  <h2>귀로 듣기</h2>
+  <p>뉴런마다 음이 하나씩 있습니다. 아래쪽 뉴런일수록 낮은 음입니다.</p>
+  <div class="row" id="play"></div>
+  <div class="row" id="slow"></div>
+  <p id="now" aria-live="polite"></p>
+  <canvas id="raster" role="img"></canvas>
+  <p class="small">줄 하나가 뉴런 하나입니다. 위 눈금은 실제 스파이크, 아래 눈금은 분류기가 찾은 스파이크입니다.</p>
+ </div>
+</section>
+<section class="t" id="s1"><h2>전극을 줄이면</h2><div class="say" id="say1"></div><div class="row" id="f1"></div><div class="charts" id="c1"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t1"></div></details></section>
+<section class="t" id="s2"><h2>누구부터 놓치나</h2><div class="say" id="say2"></div><div class="charts" id="c2"></div></section>
+<section class="t" id="s3"><h2>무엇이 원인인가</h2><div class="say" id="say3"></div><div class="charts" id="c3"></div><details><summary>숫자로 보기</summary><div class="tbl" id="t3"></div></details></section>
+<section class="t" id="s4"><h2>기본 설정 탓은 아닌가</h2><div class="say" id="say4"></div><div class="tbl" id="t4"></div></section>
+<section class="t" id="s5"><h2>한계와 방법</h2><div class="say" id="say5"></div><p><button id="lic">이용 조건 보기</button></p></section>
+</main>
+<div id="tip" hidden></div>
+<dialog id="box"><button id="close">닫기</button><pre></pre></dialog>
+<script src="data.js"></script><script src="core.js"></script><script src="license.js"></script><script src="text.js"></script><script src="app.js"></script>
+</body>
+</html>

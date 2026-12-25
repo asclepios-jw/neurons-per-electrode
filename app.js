@@ -1,0 +1,130 @@
+'use strict';
+(() => {
+const D = DATA, W = Core.open(D), $ = q => document.querySelector(q), el = (t, a = {}, ...k) => { const e = document.createElement(t); for (const [n, v] of Object.entries(a)) n in e ? e[n] = v : e.setAttribute(n, v); e.append(...k); return e; };
+const HUE = ['#0b57c2', '#b80f2e', '#00695c'], INK = '#231a0c', GREY = '#6b6a63', ST = { lay: 'S16', noise: 10, drift: 'still', sorter: 'tridesclous2', at: 1.2, slow: 1 };
+const SNAME = { spykingcircus2: 'spykingcircus2', tridesclous2: 'tridesclous2', oracle: '정답 파형을 준 경우' }, LAY = ['D32', 'S16', 'S8', 'S4', 'N16', 'N8', 'N4', 'C1'];
+const cur = () => W.run(ST.lay, ST.noise, ST.drift, ST.sorter), count = l => D.layouts[l].length, isIn = (s, l, u) => D.all[s].inside[l][u] === '1';
+
+// 고르는 단추
+const groups = [];
+function options(box, key, list) { const o = el('div', { className: 'opts' }); for (const [v, t, label] of list) { if (v === null) { o.append(el('span', {}, t)); continue; } const b = el('button', { type: 'button' }, t); if (label) b.setAttribute('aria-label', label); b.dataset.v = v; b.onclick = () => { ST[key] = v; draw(); }; groups.push([b, key, v]); o.append(b); } $(box).append(o); }
+options('#lay', 'lay', [[null, '양 끝'], ['D32', '32개', '촘촘히 32개'], ['C1', '1개', '전극 1개']]);
+options('#lay', 'lay', [[null, '드문드문'], ...[16, 8, 4].map(n => ['S' + n, n + '개', `드문드문 ${n}개`])]);
+options('#lay', 'lay', [[null, '좁게'], ...[16, 8, 4].map(n => ['N' + n, n + '개', `좁게 ${n}개`])]);
+for (const b of ['#noise', '#f1']) { if (b === '#f1') $(b).append(el('span', {}, '잡음 (µV)')); options(b, 'noise', [5, 10, 20].map(n => [n, '' + n, `잡음 ${n} 마이크로볼트`])); if (b === '#f1') $(b).append(el('span', {}, '밀림')); options(b === '#f1' ? b : '#drift', 'drift', [['still', '없음', '밀림 없음'], ['drift', '±15 µm', '밀림 있음']]); }
+options('#sorter', 'sorter', Object.entries(SNAME));
+
+// 신경 조직 그림. 골지 염색처럼 몸통과 가지를 그린다
+const tree = u => { let s = u * 7919 + 13; const r = () => (s = (s * 16807) % 2147483647) / 2147483647, L = []; for (let k = 0; k < 6; k++) { let a = k === 0 ? -Math.PI / 2 + (r() - .5) * .5 : r() * Math.PI * 2, x = 0, y = 0, p = [[0, 0]]; for (let i = 0; i < (k ? 4 : 8); i++) { a += (r() - .5) * .7; x += Math.cos(a) * 5.5; y += Math.sin(a) * 5.5; p.push([x, y]); if (i > 1 && r() < .3) L.push([[x, y], [x + Math.cos(a + .8) * 7, y + Math.sin(a + .8) * 7], [x + Math.cos(a + 1) * 12, y + Math.sin(a + 1) * 12]]); } L.push(p); } return L; }, TREES = Array.from({ length: 20 }, (_, u) => tree(u));
+function fit(c, h) { const w = c.clientWidth, r = Math.min(devicePixelRatio || 1, 2); if (c.width !== Math.round(w * r) || c.height !== Math.round(h * r)) { c.width = Math.round(w * r); c.height = Math.round(h * r); c.style.height = h + 'px'; } const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h); return [g, w]; }
+const WIN = 100; // 한눈에 보는 1/1000초
+let pick = 16;
+const heard = () => { const L = D.layouts[ST.lay]; return L.reduce((a, c) => Math.abs(c - pick) < Math.abs(a - pick) ? c : a); };
+function drawMap() {
+  const H = 716, [g, w] = fit($('#map'), H), R = cur(), sw = Math.min(210, w * .4), mid = sw * .5, y = d => H - 48 - d, used = new Set(D.layouts[ST.lay]), shift = ST.drift === 'drift' ? Core.drift(D.t0 + ST.at) : 0;
+  // 전극 자루
+  g.fillStyle = '#231a0c'; g.globalAlpha = .82; g.beginPath(); g.roundRect(mid - 9, y(640), 18, 662, 9); g.fill(); g.globalAlpha = 1;
+  for (let c = 0; c < 32; c++) { g.beginPath(); g.arc(mid, y(c * 20), used.has(c) ? 6 : 2.2, 0, 7); g.fillStyle = used.has(c) ? '#fff' : '#a08a5c'; g.fill(); }
+  for (let u = 0; u < 20; u++) {
+    const [px, py] = D.pos[u], X = mid + px * Math.min(2, sw / 105), Y = y(py + shift), on = R.found[u], col = HUE[u % 3];
+    g.strokeStyle = on ? col : GREY; g.lineWidth = on ? 1.5 : 1; g.globalAlpha = on ? .75 : .4; g.setLineDash([]); for (const l of TREES[u]) { g.beginPath(); l.forEach(([a, b], i) => g[i ? 'lineTo' : 'moveTo'](X + a, Y + b)); g.stroke(); }
+    g.globalAlpha = 1; g.beginPath(); g.arc(X, Y, 10.5, 0, 7); g.fillStyle = on ? col : '#d8c79c'; g.fill(); g.lineWidth = 1.5; if (!on) g.setLineDash([3, 2.5]); g.strokeStyle = on ? '#fff' : GREY; g.stroke(); g.setLineDash([]);
+    g.fillStyle = on ? '#fff' : '#4c4b45'; g.font = '500 12px Body, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(u + 1, X, Y + .5);
+    if (!on) { g.strokeStyle = GREY; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X - 9, Y + 9); g.lineTo(X + 9, Y - 9); g.stroke(); }
+  }
+  // 전극마다의 기록
+  const x0 = sw + 6, tw = w - x0 - 4, from = Math.round(ST.at * D.fs), n = Math.round(WIN / 1000 * D.fs), K = .22, X = j => x0 + (j - from) / n * tw;
+  g.save(); g.beginPath(); g.rect(x0, 0, tw, H); g.clip(); const tr = {}, tags = [];
+  for (const c of D.layouts[ST.lay]) { const v = tr[c] = W.trace(ST.drift, ST.noise, c, from, Math.min(W.n, from + n)); g.strokeStyle = INK; g.globalAlpha = .62; g.lineWidth = .9; g.beginPath(); v.forEach((a, i) => g[i ? 'lineTo' : 'moveTo'](X(from + i), y(c * 20) - a * K)); g.stroke(); }
+  g.globalAlpha = 1; const inside = s => s.t >= from - 5 && s.t < from + n + 5;
+  for (const s of R.spikes) if (inside(s)) {
+    if (s.u >= 100) { let c = heard(), m = 0; for (const e of D.layouts[ST.lay]) for (let i = -3; i <= 3; i++) { const v = -(tr[e][s.t - from + i] || 0); if (v > m) { m = v; c = e; } } tags.push([X(s.t), y(c * 20) - 11, '?', INK]); continue; }
+    const p = W.peak[s.u], b = W.best(s.u, ST.lay); g.strokeStyle = HUE[s.u % 3]; g.lineWidth = 2.2;
+    for (const c of D.layouts[ST.lay]) if (p[c] > Math.max(p[b] * .3, ST.noise * 1.5)) { g.beginPath(); let k = 0; for (let j = s.t - 6; j < s.t + 11; j++) { const v = tr[c][j - from]; if (v !== undefined) g[k++ ? 'lineTo' : 'moveTo'](X(j), y(c * 20) - v * K); } g.stroke(); }
+    tags.push([X(s.t), y(b * 20) + p[b] * K + 9, s.u + 1, HUE[s.u % 3]]);
+  }
+  for (const s of W.truth) if (inside(s) && !R.found[s.u]) { const b = W.best(s.u, ST.lay), Y = y(b * 20) + Math.min(W.peak[s.u][b] * K, 36) + 8; g.strokeStyle = GREY; g.setLineDash([2, 2]); g.lineWidth = 1.5; g.beginPath(); g.arc(X(s.t), Y, 8, 0, 7); g.fillStyle = '#ecbf5e'; g.fill(); g.stroke(); g.setLineDash([]); g.fillStyle = '#4c4b45'; g.font = '500 10px Body, sans-serif'; g.fillText(s.u + 1, X(s.t), Y + .5); }
+  g.font = '500 12px Body, sans-serif'; const put = []; for (let [a, b, t, c] of tags) { while (put.some(p => Math.abs(p[0] - a) < 15 && Math.abs(p[1] - b) < 12)) a += 15; put.push([a, b]); const q = g.measureText(t).width + 5; g.fillStyle = '#ecbf5e'; g.fillRect(a - q / 2, b - 6, q, 13); g.fillStyle = c; g.fillText(t, a, b + 1); }
+  g.restore();
+  // 듣는 전극, 눈금
+  g.fillStyle = INK; g.textAlign = 'left'; g.font = '400 13px Body, sans-serif'; const hy = y(heard() * 20); g.beginPath(); g.moveTo(x0 - 2, hy); g.lineTo(x0 - 11, hy - 6); g.lineTo(x0 - 11, hy + 6); g.fill();
+  g.strokeStyle = INK; g.lineWidth = 1.5; g.beginPath(); g.moveTo(w - 14, H - 14 - 100 * K); g.lineTo(w - 14, H - 14); g.lineTo(w - 14 - 10 / WIN * tw, H - 14); g.stroke(); g.textAlign = 'right'; g.fillText('세로 100 µV, 가로 10 ms', w - 22 - 10 / WIN * tw, H - 14); g.textAlign = 'left';
+  g.beginPath(); g.moveTo(6, y(0)); g.lineTo(6, y(100)); g.stroke(); g.fillText('100 µm', 0, y(0) + 16);
+  $('#map').setAttribute('aria-label', `전극 ${count(ST.lay)}개와 뉴런 20개의 자리. 찾은 뉴런 ${R.found.flatMap((f, u) => f ? [u + 1] : []).join(', ') || '없음'}. 놓친 뉴런 ${R.found.flatMap((f, u) => f ? [] : [u + 1]).join(', ') || '없음'}.`);
+}
+function drawRaster() {
+  const [g, w] = fit($('#raster'), 20 * 15 + 22), R = cur(), x0 = 74, X = t => x0 + t / W.n * (w - x0 - 2); g.font = '400 12px Body, sans-serif'; g.textBaseline = 'middle';
+  for (let u = 0; u < 20; u++) { const y = (19 - u) * 15 + 8, on = R.found[u]; g.fillStyle = on ? INK : '#5e5a4e'; g.fillText(u + 1, 0, y); g.fillText(Core.note(u), 20, y); if (!on) g.fillText('×', 58, y); g.lineWidth = 1.2; g.strokeStyle = on ? INK : '#85764f'; g.beginPath(); for (const s of W.truth) if (s.u === u) { g.moveTo(X(s.t), y - 6); g.lineTo(X(s.t), y - 1); } g.stroke(); if (on) { g.strokeStyle = HUE[u % 3]; g.beginPath(); for (const s of R.spikes) if (s.u === u) { g.moveTo(X(s.t), y); g.lineTo(X(s.t), y + 5); } g.stroke(); } }
+  g.fillStyle = INK; for (let s = 0; s <= 6; s += 2) { g.textAlign = s === 6 ? 'right' : s ? 'center' : 'left'; g.fillText(s + '초', X(s * D.fs), 314); } g.textAlign = 'left';
+  g.fillStyle = '#231a0c30'; g.fillRect(X(ST.at * D.fs), 0, Math.max(3, X(WIN / 1000 * D.fs) - x0), 302);
+  $('#raster').setAttribute('aria-label', '뉴런 20개의 6초 동안 스파이크. 실제 스파이크와 분류기가 찾은 스파이크를 위아래로 견준 그림');
+}
+
+// 소리. 누른 뒤에만 켠다
+let ctx, src = null, t0 = 0, kind = null, raf = 0;
+const KIND = { raw: '섞인 소리', sorted: '나뉜 소리', truth: '정답 소리' };
+function stop() { if (src) { src.onended = null; try { src.stop(); } catch {} src = null; } kind = null; cancelAnimationFrame(raf); marks(); }
+function start(k) {
+  const keep = src ? place() : 0; stop(); ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); const rate = 22050; let x, r = rate;
+  if (k === 'raw') { x = Core.raw(W.trace(ST.drift, ST.noise, heard())); r = D.fs; } else x = Core.notes(k === 'truth' ? W.truth : cur().spikes, D.sec, D.fs, ST.slow, rate);
+  const b = ctx.createBuffer(1, x.length, r); b.copyToChannel(x, 0); src = ctx.createBufferSource(); src.buffer = b; if (k === 'raw') src.playbackRate.value = 1 / ST.slow;
+  const gain = ctx.createGain(); gain.gain.value = .8; src.connect(gain).connect(ctx.destination); const off = keep < D.sec - .05 ? keep : 0; src.start(0, k === 'raw' ? off : off * ST.slow); t0 = ctx.currentTime - off * ST.slow; kind = k; src.onended = stop; marks(); tick();
+  window.__sound = { kind: k, peak: x.reduce((m, v) => Math.max(m, Math.abs(v)), 0), length: x.length / r };
+}
+const place = () => ctx ? Math.min(D.sec, (ctx.currentTime - t0) / ST.slow) : 0;
+function tick() { const p = place(); if (p >= D.sec) { stop(); return; } const page = Math.floor(p / (WIN / 1000)) * (WIN / 1000), at = Math.min(5.9, matchMedia('(prefers-reduced-motion: reduce)').matches ? Math.floor(p) : page); if (at !== ST.at) { ST.at = at; view(); } raf = requestAnimationFrame(tick); }
+const PB = {}; for (const [k, t] of Object.entries(KIND)) { PB[k] = el('button', { type: 'button', onclick: () => kind === k ? stop() : start(k) }, t); $('#play').append(PB[k]); }
+const SB = {}; for (const [v, t] of [[1, '실제 속도'], [4, '4배 느리게']]) { SB[v] = el('button', { type: 'button', onclick: () => { const k = kind; stop(); ST.slow = v; marks(); if (k) start(k); } }, t); $('#slow').append(SB[v]); }
+function marks() {
+  for (const k in PB) { PB[k].setAttribute('aria-pressed', kind === k); PB[k].textContent = kind === k ? KIND[k] + ' 멈추기' : KIND[k]; } for (const v in SB) SB[v].setAttribute('aria-pressed', ST.slow == v);
+  const n = cur().found.filter(Boolean).length; $('#now').textContent = kind === 'raw' ? `그림의 화살표가 가리키는 전극(아래에서 ${heard() + 1}번째)에 잡힌 그대로입니다.` : kind === 'sorted' ? (n ? `찾은 뉴런 ${n}개만 소리가 납니다. 놓친 뉴런은 조용합니다.` : '찾은 뉴런이 없어 아무 소리도 나지 않습니다.') : kind === 'truth' ? '뉴런 20개의 실제 스파이크를 모두 울립니다.' : '그림의 전극을 누르면 섞인 소리를 들을 전극이 바뀝니다.';
+}
+$('#map').onclick = e => { const r = $('#map').getBoundingClientRect(), c = (r.height - 48 - (e.clientY - r.top)) / 20; pick = Math.max(0, Math.min(31, Math.round(c))); if (kind === 'raw') start('raw'); drawMap(); marks(); };
+const slider = $('#when input'); slider.oninput = () => { if (kind) stop(); ST.at = slider.value / 1000; view(); };
+function view() { slider.value = ST.at * 1000; $('#when output').textContent = `${ST.at.toFixed(2)}~${(ST.at + .1).toFixed(2)}초`; drawMap(); drawRaster(); }
+
+// 그래프
+const NS = 'http://www.w3.org/2000/svg', sv = (t, a = {}, ...k) => { const e = document.createElementNS(NS, t); for (const n in a) e.setAttribute(n, a[n]); e.append(...k); return e; }, tip = $('#tip');
+function hint(e, text) { e.setAttribute('tabindex', '0'); e.setAttribute('role', 'img'); e.setAttribute('aria-label', text.replace(/\n/g, ', ')); const show = (x, y) => { tip.textContent = text; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = Math.max(8, Math.min(innerWidth - r.width - 8, x + 14)) + 'px'; tip.style.top = Math.max(8, y - r.height - 12) + 'px'; }; e.onpointermove = v => show(v.clientX, v.clientY); e.onpointerleave = e.onblur = () => tip.hidden = true; e.onfocus = () => { const r = e.getBoundingClientRect(); show(r.x + r.width / 2, r.y); }; }
+const dot = (x, y, c) => sv('circle', { cx: x, cy: y, r: 5, fill: c, stroke: '#f8f8f5', 'stroke-width': 2 }), sq = (x, y, c) => sv('rect', { x: x - 5, y: y - 5, width: 10, height: 10, fill: c, stroke: '#f8f8f5', 'stroke-width': 2 }), cross = (x, y, c, r = 4) => sv('path', { d: `M${x - r} ${y - r}L${x + r} ${y + r}M${x - r} ${y + r}L${x + r} ${y - r}`, stroke: c, 'stroke-width': 1.6, fill: 'none' });
+const fig = (t, s, g) => el('figure', {}, el('figcaption', {}, t, el('small', {}, s)), g), legend = (...k) => el('div', { className: 'legend' }, ...k.map(([m, t]) => el('span', {}, sv('svg', { viewBox: '0 0 18 14' }, m), t)));
+const per = (l, s, n = ST.noise, d = ST.drift) => D.pts[[l, n, d, s].join('|')].map(x => [...x].filter(c => c === '1').length), f1 = v => v.toFixed(1), table = (h, rows) => el('table', {}, el('thead', {}, el('tr', {}, ...h.map(x => el('th', {}, x)))), el('tbody', {}, ...rows.map(r => el('tr', {}, ...r.map((x, i) => el(i ? 'td' : 'th', {}, '' + x))))));
+const SPARSE = ['D32', 'S16', 'S8', 'S4', 'C1'], NARROW = ['D32', 'N16', 'N8', 'N4', 'C1'], cond = () => `잡음 ${ST.noise} µV, 밀림 ${ST.drift === 'drift' ? '있음' : '없음'}`;
+function chart1() {
+  const box = $('#c1'); box.replaceChildren(legend([dot(9, 7, HUE[0]), '드문드문 (범위 그대로)'], [sq(9, 7, HUE[1]), '좁게 (간격 그대로)'], [sv('circle', { cx: 9, cy: 7, r: 2.5, fill: GREY }), '씨앗 하나의 결과']));
+  for (const s in SNAME) { const X = i => 48 + i * 66, Y = v => 236 - v * 10.6, g = sv('svg', { viewBox: '0 0 340 290' });
+    for (const v of [0, 5, 10, 15, 20]) g.append(sv('path', { d: `M30 ${Y(v)}H336`, stroke: '#d9d8d0' }), Object.assign(sv('text', { x: 24, y: Y(v) + 5, 'text-anchor': 'end' }), { textContent: v }));
+    SPARSE.forEach((l, i) => g.append(Object.assign(sv('text', { x: X(i), y: 258, 'text-anchor': 'middle' }), { textContent: count(l) }))); g.append(Object.assign(sv('text', { x: 180, y: 282, 'text-anchor': 'middle' }), { textContent: '전극 수(개)' }));
+    [[SPARSE, HUE[0], dot, -1], [NARROW, HUE[1], sq, 1]].forEach(([L, c, mark, side]) => { const m = L.map(l => Core.mean(per(l, s))); L.forEach((l, i) => { if (side > 0 && (i === 0 || i === 4)) return; per(l, s).forEach((v, k) => g.append(sv('circle', { cx: X(i) + side * (9 + (k % 4) * 4), cy: Y(v), r: 2.4, fill: c, opacity: .45 }))); }); g.append(sv('path', { d: 'M' + m.map((v, i) => `${X(i)} ${Y(v)}`).join('L'), fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-dasharray': side > 0 ? '7 4' : 'none' })); L.forEach((l, i) => { if (side > 0 && (i === 0 || i === 4)) return; const e = sv('g', {}, sv('circle', { cx: X(i), cy: Y(m[i]), r: 13, fill: 'transparent' }), mark(X(i), Y(m[i]), c)); hint(e, `${side < 0 ? (i && i < 4 ? '드문드문 ' : '') : '좁게 '}${count(l)}개: 평균 ${f1(m[i])}개\n씨앗별 ${per(l, s).join(', ')}\n정답과 안 맞는 묶음 평균 ${f1(D.sum.extra[[s, l, ST.noise, ST.drift].join('|')])}개`); g.append(e); }); });
+    box.append(fig(SNAME[s], `찾은 뉴런 수, 20개 중. ${cond()}`, g)); }
+  $('#t1').replaceChildren(table(['전극 배치', ...Object.values(SNAME)], LAY.map(l => [T.lay[l], ...Object.keys(SNAME).map(s => `${f1(Core.mean(per(l, s)))} (${Math.min(...per(l, s))}~${Math.max(...per(l, s))}), 안 맞는 묶음 ${f1(D.sum.extra[[s, l, ST.noise, ST.drift].join('|')])}`)])), el('p', { className: 'small' }, `${cond()}. 씨앗 8개의 평균(가장 작은 값~가장 큰 값)입니다.`));
+}
+function chart2() {
+  const box = $('#c2'), lx = v => 44 + (Math.log2(Math.max(1, Math.min(64, v)))) / 6 * 286, ly = v => 240 - (Math.log2(Math.max(.25, Math.min(32, v))) + 2) / 7 * 226; box.replaceChildren(legend([dot(9, 7, HUE[0]), '찾음'], [cross(9, 7, GREY), '놓침']));
+  for (const s in SNAME) { const g = sv('svg', { viewBox: '0 0 340 290' }), hit = [], miss = []; let n = 0, m = 0;
+    for (const v of [.25, 1, 4, 16]) g.append(sv('path', { d: `M44 ${ly(v)}H330`, stroke: '#d9d8d0' }), Object.assign(sv('text', { x: 38, y: ly(v) + 5, 'text-anchor': 'end' }), { textContent: v })); for (const v of [1, 2, 4, 8, 16, 32]) g.append(Object.assign(sv('text', { x: lx(v), y: 260, 'text-anchor': 'middle' }), { textContent: v }));
+    g.append(Object.assign(sv('text', { x: 188, y: 284, 'text-anchor': 'middle' }), { textContent: '신호 대 잡음비' }));
+    D.all.forEach((a, k) => { const p = D.pts[[ST.lay, ST.noise, ST.drift, s].join('|')][k]; for (let u = 0; u < 20; u++) if (isIn(k, ST.lay, u)) { const on = p[u] === '1', r = a.snr[ST.lay][u] / ST.noise, x = lx(r), y = ly(a.rate[u]), e = sv('g', {}, on ? sv('circle', { cx: x, cy: y, r: 4.5, fill: HUE[0], stroke: '#f8f8f5', 'stroke-width': 1 }) : cross(x, y, GREY), sv('circle', { cx: x, cy: y, r: 9, fill: 'transparent' })); hint(e, `씨앗 ${k + 1}의 뉴런 ${u + 1}: ${on ? '찾음' : '놓침'}\n신호 대 잡음비 ${f1(r)}, 1초에 ${f1(a.rate[u])}번`); e.removeAttribute('tabindex'); (on ? hit : miss).push(e); n++; m += !on; } });
+    g.append(...miss, ...hit); box.append(fig(SNAME[s], `세로는 1초 스파이크 수. ${n}개 중 ${m}개 놓침`, g)); }
+  $('#say2cond')?.remove(); box.before(el('p', { id: 'say2cond', className: 'small' }, `지금 고른 조건(${T.lay[ST.lay]}, ${cond()})에서 전극 범위 안에 있는 뉴런을 씨앗 8개 모두 찍었습니다.`));
+}
+function chart3() {
+  const box = $('#c3'), NM = { rate: '스파이크를 1/4로', amp: '파형 크기를 절반으로', near: '이웃 절반을 없앰' }, rows = []; box.append(legend([sv('circle', { cx: 9, cy: 7, r: 5, fill: '#f8f8f5', stroke: INK, 'stroke-width': 2 }), '바꾸기 전'], [dot(9, 7, HUE[1]), '바꾼 뒤'], [sv('circle', { cx: 9, cy: 7, r: 2.5, fill: GREY }), '씨앗 하나(바꾼 뒤)']));
+  for (const s in SNAME) { const g = sv('svg', { viewBox: '0 0 340 230' }), X = v => 14 + v * 31; for (const v of [0, 2, 4, 6, 8, 10]) g.append(sv('path', { d: `M${X(v)} 0V196`, stroke: '#d9d8d0' }), Object.assign(sv('text', { x: X(v), y: 216, 'text-anchor': 'middle' }), { textContent: v }));
+    Object.keys(NM).forEach((k, i) => { const r = D.sum.do[s + '|' + k], q = k === 'near' ? 'other' : 'treated', a = r[q + '_before'], b = r[q + '_after'], A = Core.mean(a), B = Core.mean(b), y = 40 + i * 64; g.append(Object.assign(sv('text', { x: 14, y: y - 20 }), { textContent: NM[k] })); b.forEach((v, j) => g.append(sv('circle', { cx: X(v), cy: y + 11 + (j % 4) * 3.5, r: 2.2, fill: GREY, opacity: .7 }))); const e = sv('g', {}, sv('path', { d: `M${X(A)} ${y}H${X(B)}`, stroke: INK, 'stroke-width': 2 }), sv('circle', { cx: X(A), cy: y, r: 5, fill: '#f8f8f5', stroke: INK, 'stroke-width': 2 }), dot(X(B), y, HUE[1]), sv('rect', { x: 0, y: y - 14, width: 340, height: 40, fill: 'transparent' })); hint(e, `${NM[k]}: 평균 ${f1(A)} → ${f1(B)}개\n씨앗별 ${a.map((v, j) => v + '→' + b[j]).join(', ')}`); g.append(e); const dd = r.diff; rows.push([NM[k], SNAME[s], `${f1(A)} → ${f1(B)}`, `${dd.mean.toFixed(1)} (${dd.lo.toFixed(1)}~${dd.hi.toFixed(1)})`, dd.each.map(v => (v > 0 ? '+' : '') + v).join(', ')]); });
+    box.append(fig(SNAME[s], '뉴런 10개 중 찾은 수', g)); }
+  $('#t3').append(table(['바꾼 것', '방법', '전 → 뒤', '차이 (95% 구간)', '씨앗별 차이'], rows.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)));
+}
+function fixed() {
+  for (const k of [1, 2, 3, 4, 5]) $('#say' + k).innerHTML = T['say' + k]; chart3();
+  $('#t4').append(table(['바꾼 설정', '분류기', '전극, 잡음, 밀림', '찾은 뉴런 (전 → 뒤)', '차이 (95% 구간)', '안 맞는 묶음 (전 → 뒤)'], Object.entries(D.sum.settings).map(([k, v]) => { const [s, q, l, n, d] = k.split('|'); return [T.set[q], s, `${T.lay[l]}, ${n} µV, ${d === 'drift' ? '밀림' : '없음'}`, `${f1(Core.mean(v.before))} → ${f1(Core.mean(v.after))}`, `${v.diff.mean.toFixed(1)} (${v.diff.lo.toFixed(1)}~${v.diff.hi.toFixed(1)})`, `${f1(Core.mean(v.extra_before))} → ${f1(Core.mean(v.extra_after))}`]; })));
+}
+function draw() {
+  const R = cur(), n = R.found.filter(Boolean).length, x = R.extra, m = x.reduce((a, b) => a + b); for (const [b, k, v] of groups) b.setAttribute('aria-pressed', ST[k] === v);
+  $('#count b').textContent = n + '개'; $('#count span').textContent = `찾음, 뉴런 20개 중 ${20 - n}개 놓침`; $('#extra').textContent = m ? `정답과 안 맞는 묶음 ${m}개: ` + ['지어낸 것', '둘 이상을 합친 것', '일부만 맞은 것'].flatMap((t, i) => x[i] ? [`${t} ${x[i]}`] : []).join(', ') : '정답과 안 맞는 묶음은 없습니다.';
+  if (kind) start(kind); else marks(); view(); chart1(); chart2();
+}
+$('#lic').onclick = () => { $('#box pre').textContent = LICENSE; $('#box').showModal(); }; $('#close').onclick = () => $('#box').close();
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(view, 80); }); document.addEventListener('visibilitychange', () => { if (document.hidden && kind) stop(); });
+fixed(); draw(); document.fonts?.ready.then(view); window.__app = { ST, W, cur, stop, playing: () => kind };
+})();
